@@ -78,3 +78,17 @@ test('replays from the help button in the sidebar', async ({ page }) => {
   await expect(tour(page)).toContainText('Open a folder')
   await expect(tour(page)).toContainText('1 / 4')
 })
+
+test('keeps the keyboard focus in the card', async ({ page }) => {
+  await page.goto('/')
+  await expect(tour(page)).toBeVisible()
+
+  for (let press = 0; press < 6; press++) {
+    await page.keyboard.press('Tab')
+    // Past the last button the focus goes to the browser itself, never to the page behind.
+    const inside = await page.evaluate(
+      () => document.activeElement === document.body || document.activeElement?.closest('dialog') !== null,
+    )
+    expect(inside).toBe(true)
+  }
+})

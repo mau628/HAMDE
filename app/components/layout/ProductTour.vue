@@ -11,30 +11,30 @@
 const STORAGE_KEY = 'hamde:tour-done'
 
 interface Step {
-  /** What the step points at; `null` for a step about the whole page. */
-  target: string | null
+  /** What the step points at, the first on screen; empty for the whole page. */
+  targets: string[]
   title: string
   text: string
 }
 
 const steps: Step[] = [
   {
-    target: '.shell__open',
+    targets: ['[data-open-folder]', '.shell__toggle'],
     title: 'Open a folder',
     text: 'Pick a folder of Markdown notes. HAMDE edits the files in place, on your device. Nothing is uploaded.',
   },
   {
-    target: '.shell__editor',
+    targets: ['.shell__editor'],
     title: 'Write with live preview',
     text: 'Markdown renders as you type, and the line with the cursor shows its syntax. Every change saves automatically.',
   },
   {
-    target: null,
+    targets: [],
     title: 'Or drop a file in',
     text: 'Drag a .md file anywhere onto the page to open it, even one from outside the folder.',
   },
   {
-    target: '.editor__tools',
+    targets: ['.editor__tools'],
     title: 'Print and widen',
     text: 'Print the document or switch to a wider editor here. The button at the top of the sidebar hides it.',
   },
@@ -43,7 +43,7 @@ const steps: Step[] = [
 const index = ref<number | null>(null)
 const step = computed(() => (index.value === null ? null : steps[index.value]!))
 
-const card = ref<HTMLElement | null>(null)
+const card = ref<HTMLDialogElement | null>(null)
 const nextButton = ref<HTMLButtonElement | null>(null)
 
 /** The highlighted area and where the card sits, in viewport pixels. */
@@ -57,15 +57,19 @@ const MARGIN = 16
 async function place(): Promise<void> {
   if (step.value === null) return
 
-  const element = step.value.target === null ? null : document.querySelector(step.value.target)
-  const rect = element?.getBoundingClientRect()
-  // A target that is not on screen (a collapsed sidebar) leaves the card centred.
+  // A target inside the collapsed sidebar has no size; the button that expands it does.
+  const rect = step.value.targets
+    .map((selector) => document.querySelector(selector)?.getBoundingClientRect())
+    .find((box) => box !== undefined && box.width > 0 && box.height > 0)
+  // Nothing to point at leaves the card centred.
   spot.value =
-    rect && rect.width > 0 && rect.height > 0
+    rect
       ? { top: rect.top - 4, left: rect.left - 4, width: rect.width + 8, height: rect.height + 8 }
       : null
 
   await nextTick()
+  // Modal, so the browser keeps the focus in the card and closes it on Escape.
+  if (card.value && !card.value.open) card.value.showModal()
   const size = card.value?.getBoundingClientRect()
   if (!size) return
   const width = window.innerWidth
@@ -89,7 +93,12 @@ async function place(): Promise<void> {
   }
 }
 
+/** Closing the card is what ends the tour, whichever way it was closed. */
 function finish(): void {
+  card.value?.close()
+}
+
+function onClose(): void {
   index.value = null
   window.removeEventListener('resize', onResize)
   try {
@@ -133,28 +142,27 @@ onBeforeUnmount(() => window.removeEventListener('resize', onResize))
 </script>
 
 <template>
-  <div v-if="step" class="tour" @keydown.esc="finish">
+  <template v-if="step">
     <div v-if="spot" class="tour__spot" :style="{ top: `${spot.top}px`, left: `${spot.left}px`, width: `${spot.width}px`, height: `${spot.height}px` }" />
     <div v-else class="tour__backdrop" />
 
-    <div
+    <dialog
       ref="card"
       class="tour__card"
-      role="dialog"
-      aria-modal="true"
       aria-labelledby="tour-title"
       :style="{ top: `${position.top}px`, left: `${position.left}px` }"
+      @close="onClose"
     >
       <h2 id="tour-title" class="tour__title">{{ step.title }}</h2>
       <p class="tour__text">{{ step.text }}</p>
 
       <div class="tour__footer">
         <span class="tour__count">{{ index! + 1 }} / {{ steps.length }}</span>
-        <button class="tour__skip" type="button" @click="finish">Skip</button>
-        <button ref="nextButton" class="tour__next" type="button" @click="go(index! + 1)">
+        <button class="button tour__skip" type="button" @click="finish">Skip</button>
+        <button ref="nextButton" class="button button--primary" type="button" @click="go(index! + 1)">
           {{ index === steps.length - 1 ? 'Done' : 'Next' }}
         </button>
       </div>
-    </div>
-  </div>
+    </dialog>
+  </template>
 </template>

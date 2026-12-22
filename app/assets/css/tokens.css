@@ -4,6 +4,9 @@
  * In a file of their own so the editor core reads them without the app's styles.
  */
 :root {
+  /* Scrollbars, checkboxes and other native controls follow the palette. */
+  color-scheme: light;
+
   --font-ui: system-ui, sans-serif;
   --font-mono: ui-monospace, monospace;
 
@@ -14,6 +17,7 @@
   --color-text-muted: #6b6b66;
   --color-accent: #3b6ea5;
   --color-selection: #d6e4f7;
+  --color-hover: #ededea;
   --color-warning: #a33b2a;
   --color-warning-bg: #fdf1ee;
   /* Translucent, so the editor's selection, drawn behind the text, shows through
@@ -21,17 +25,21 @@
   --color-code-bg: rgb(125 125 95 / 0.1);
 
   /* Syntax colours, shared by Markdown punctuation and fenced code blocks. */
-  --color-syntax-mark: #a8a8a1;
+  --color-syntax-mark: #6e6e68;
   --color-syntax-keyword: #8a3fa0;
   --color-syntax-string: #337a3f;
   --color-syntax-number: #9a5b13;
   --color-syntax-function: #2f6ea8;
-  --color-syntax-type: #1f7c86;
+  --color-syntax-type: #1b747e;
   --color-syntax-property: #7a5a1f;
 
   --explorer-width: 260px;
   --explorer-collapsed-width: 44px;
   --space: 8px;
+
+  /* Controls and rows; surfaces such as dialogs and code blocks. */
+  --radius-s: 4px;
+  --radius-m: 8px;
 }
 
 /*
@@ -40,6 +48,8 @@
  */
 @media screen and (prefers-color-scheme: dark) {
   :root:not([data-theme]) {
+    color-scheme: dark;
+
     --color-bg: #1c1c1b;
     --color-bg-panel: #181817;
     --color-border: #2e2e2c;
@@ -47,11 +57,12 @@
     --color-text-muted: #8f8f88;
     --color-accent: #7aa7d9;
     --color-selection: #2c4260;
+    --color-hover: #282827;
     --color-warning: #e08b7a;
     --color-warning-bg: #3a2420;
     --color-code-bg: rgb(195 195 194 / 0.06);
 
-    --color-syntax-mark: #6a6a63;
+    --color-syntax-mark: #909089;
     --color-syntax-keyword: #c792ea;
     --color-syntax-string: #86c98c;
     --color-syntax-number: #e0a35f;
@@ -63,6 +74,8 @@
 
 @media screen {
   :root[data-theme='dark'] {
+    color-scheme: dark;
+
     --color-bg: #1c1c1b;
     --color-bg-panel: #181817;
     --color-border: #2e2e2c;
@@ -70,11 +83,12 @@
     --color-text-muted: #8f8f88;
     --color-accent: #7aa7d9;
     --color-selection: #2c4260;
+    --color-hover: #282827;
     --color-warning: #e08b7a;
     --color-warning-bg: #3a2420;
     --color-code-bg: rgb(195 195 194 / 0.06);
 
-    --color-syntax-mark: #6a6a63;
+    --color-syntax-mark: #909089;
     --color-syntax-keyword: #c792ea;
     --color-syntax-string: #86c98c;
     --color-syntax-number: #e0a35f;

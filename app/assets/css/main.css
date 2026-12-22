@@ -22,6 +22,124 @@ body {
   height: 100%;
 }
 
+/* One focus ring everywhere. The editor opts out: its caret is the indicator. */
+:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 1px;
+}
+
+/* Buttons */
+
+.button {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  justify-content: center;
+  min-height: 32px;
+  padding: 4px 14px;
+  font: inherit;
+  font-size: 13px;
+  color: var(--color-text);
+  cursor: pointer;
+  background: var(--color-bg);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-s);
+}
+
+.button:hover:not(:disabled) {
+  border-color: var(--color-accent);
+}
+
+.button:disabled {
+  color: var(--color-text-muted);
+  cursor: default;
+}
+
+.button--primary:not(:disabled) {
+  color: var(--color-bg);
+  background: var(--color-accent);
+  border-color: var(--color-accent);
+}
+
+.button--danger {
+  color: var(--color-bg);
+  background: var(--color-warning);
+  border-color: var(--color-warning);
+}
+
+.button--danger:hover:not(:disabled) {
+  border-color: var(--color-text);
+}
+
+/* An icon alone: a quiet glyph in an area that is comfortable to hit. */
+.icon-button {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  background: none;
+  border: 0;
+  border-radius: var(--radius-s);
+}
+
+.icon-button--small {
+  width: 24px;
+  height: 24px;
+}
+
+.icon-button:hover:not(:disabled) {
+  color: var(--color-text);
+  background: var(--color-hover);
+}
+
+.icon-button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* Dialogs */
+
+.dialog {
+  max-width: min(460px, calc(100vw - 32px));
+  padding: calc(var(--space) * 3);
+  color: var(--color-text);
+  line-height: 1.5;
+  background: var(--color-bg);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-m);
+}
+
+.dialog::backdrop {
+  background: rgb(0 0 0 / 0.45);
+}
+
+.dialog__title {
+  margin: 0 0 var(--space);
+  font-size: 18px;
+  overflow-wrap: anywhere;
+}
+
+.dialog__actions {
+  display: flex;
+  gap: var(--space);
+  justify-content: flex-end;
+  margin-top: calc(var(--space) * 2);
+}
+
+.confirm {
+  width: 360px;
+}
+
+.confirm__text {
+  margin: 0;
+  font-size: 14px;
+}
+
 .shell {
   position: relative;
   display: grid;
@@ -48,43 +166,33 @@ body {
   overflow: hidden;
 }
 
+/* One line, so the files start near the top. */
 .shell__title {
   display: flex;
-  flex-direction: column;
+  gap: var(--space);
   align-items: center;
-  gap: 8px;
+  height: 28px;
   margin: 0 0 calc(var(--space) * 2);
-  padding-bottom: calc(var(--space) * 2);
-  border-bottom: 1px solid var(--color-border);
-  text-align: center;
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 600;
   letter-spacing: 0.04em;
 }
 
 .shell__logo {
   flex-shrink: 0;
+  width: 28px;
+  height: 28px;
 }
 
 .shell__toggle {
   position: absolute;
-  top: var(--space);
-  right: var(--space);
-  display: flex;
-  padding: 4px;
-  color: var(--color-text-muted);
-  cursor: pointer;
-  background: none;
-  border: 0;
-}
-
-.shell__toggle:hover,
-.shell__toggle:focus-visible {
-  color: var(--color-accent);
+  top: calc(var(--space) * 2);
+  right: calc(var(--space) * 1.5);
 }
 
 /* Collapsed: a thin rail holding only the logo and the expand button. */
-.shell--collapsed {
+.shell--collapsed,
+.shell--drawer {
   grid-template-columns: var(--explorer-collapsed-width) 1fr;
 }
 
@@ -103,13 +211,6 @@ body {
 
 .shell--collapsed:not(.shell--peek) .shell__title {
   margin: 0;
-  padding: 0;
-  border: 0;
-}
-
-.shell--collapsed:not(.shell--peek) .shell__logo {
-  width: 28px;
-  height: 28px;
 }
 
 .shell--collapsed:not(.shell--peek) .shell__toggle {
@@ -121,7 +222,8 @@ body {
  * The panel is clipped back to the rail's width and revealed, so its contents
  * never reflow while it moves.
  */
-.shell--peek .shell__explorer {
+.shell--peek .shell__explorer,
+.shell--drawer .shell__explorer {
   position: absolute;
   inset: 0 auto 0 0;
   z-index: 20;
@@ -130,7 +232,8 @@ body {
   animation: explorer-reveal 240ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 
-.shell--peek .shell__explorer > * {
+.shell--peek .shell__explorer > *,
+.shell--drawer .shell__explorer > * {
   animation: explorer-content-in 220ms ease-out 40ms both;
 }
 
@@ -145,6 +248,14 @@ body {
 /* The rail's items come back softly once the panel has slid away. */
 .shell--collapsed:not(.shell--peek) .shell__explorer > * {
   animation: explorer-content-in 160ms ease-out both;
+}
+
+/* On a narrow screen the open sidebar covers the editor, dimmed until it closes. */
+.shell__scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 15;
+  background: rgb(0 0 0 / 0.45);
 }
 
 @keyframes explorer-reveal {
@@ -175,6 +286,8 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .shell--peek .shell__explorer,
   .shell--peek .shell__explorer > *,
+  .shell--drawer .shell__explorer,
+  .shell--drawer .shell__explorer > *,
   .shell--collapsed .shell__explorer > * {
     animation-duration: 1ms;
     animation-delay: 0ms;
@@ -194,18 +307,9 @@ body {
   display: flex;
   justify-content: center;
   gap: calc(var(--space) * 2);
-  margin-top: calc(var(--space) * 1.5);
-  padding-top: calc(var(--space) * 1.5);
+  margin-top: var(--space);
+  padding-top: var(--space);
   border-top: 1px solid var(--color-border);
-}
-
-.shell__link {
-  display: inline-flex;
-  padding: 0;
-  border: 0;
-  background: none;
-  cursor: pointer;
-  color: var(--color-text-muted);
 }
 
 .shell__theme {
@@ -221,38 +325,22 @@ body {
   bottom: 0;
 }
 
-.shell__link:hover,
-.shell__link:focus-visible {
-  color: var(--color-accent);
-}
-
 /* Welcome modal */
-.welcome {
+
+/* Apart from the dialog's own backdrop, so the sidebar links can be lifted above it. */
+.welcome__backdrop {
   position: fixed;
   inset: 0;
   z-index: 100;
-  display: grid;
-  place-items: center;
-  padding: calc(var(--space) * 2);
   background: rgb(0 0 0 / 0.45);
 }
 
-.welcome__dialog {
-  max-width: 460px;
-  padding: calc(var(--space) * 3);
-  border: 1px solid var(--color-border);
-  border-radius: 8px;
-  background: var(--color-bg);
-  color: var(--color-text);
-  line-height: 1.5;
+.welcome::backdrop,
+.tour__card::backdrop {
+  background: none;
 }
 
-.welcome__title {
-  margin: 0 0 var(--space);
-  font-size: 18px;
-}
-
-.welcome__dialog a {
+.welcome a {
   color: var(--color-accent);
   overflow-wrap: anywhere;
 }
@@ -268,46 +356,26 @@ body {
 .welcome__hint {
   margin: var(--space) 0 0;
   padding: var(--space) calc(var(--space) * 1.5);
-  border-radius: 6px;
+  border-radius: var(--radius-s);
   background: var(--color-selection);
   font-size: 13px;
-}
-
-.welcome__actions {
-  display: flex;
-  justify-content: flex-end;
-  margin-top: calc(var(--space) * 2);
-}
-
-.welcome__accept {
-  padding: 6px 16px;
-  border: 1px solid var(--color-accent);
-  border-radius: 6px;
-  background: var(--color-accent);
-  color: var(--color-bg);
-  font: inherit;
-  cursor: pointer;
 }
 
 /* First-visit tour */
 
 /* Above the welcome dialog: on a build that shows both on the first visit, the tour goes first. */
-.tour {
-  position: fixed;
-  inset: 0;
-  z-index: 110;
-}
-
 .tour__backdrop {
   position: fixed;
   inset: 0;
+  z-index: 110;
   background: rgb(0 0 0 / 0.45);
 }
 
 /* A hole in the dimmed page: the shadow is the dimming, the box is what shows through. */
 .tour__spot {
   position: fixed;
-  border-radius: 6px;
+  z-index: 110;
+  border-radius: var(--radius-s);
   box-shadow:
     0 0 0 2px var(--color-accent),
     0 0 0 9999px rgb(0 0 0 / 0.45);
@@ -316,10 +384,12 @@ body {
 
 .tour__card {
   position: fixed;
+  inset: auto;
+  margin: 0;
   width: min(300px, calc(100vw - 32px));
   padding: calc(var(--space) * 2);
   border: 1px solid var(--color-border);
-  border-radius: 8px;
+  border-radius: var(--radius-m);
   background: var(--color-bg);
   color: var(--color-text);
   box-shadow: 0 8px 24px rgb(0 0 0 / 0.18);
@@ -349,25 +419,10 @@ body {
   color: var(--color-text-muted);
 }
 
-.tour__skip,
-.tour__next {
-  padding: 4px 12px;
-  font: inherit;
-  font-size: 13px;
-  cursor: pointer;
-  border-radius: 6px;
-}
-
 .tour__skip {
   color: var(--color-text-muted);
   background: none;
-  border: 0;
-}
-
-.tour__next {
-  color: var(--color-bg);
-  background: var(--color-accent);
-  border: 1px solid var(--color-accent);
+  border-color: transparent;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -384,7 +439,7 @@ body {
 
 .shell__links--highlight .shell__link {
   color: var(--color-accent);
-  border-radius: 6px;
+  border-radius: var(--radius-s);
   background: var(--color-bg-panel);
   animation: link-pulse 1.2s ease-in-out infinite;
 }
@@ -405,7 +460,8 @@ body {
 .conflict {
   display: flex;
   flex: none;
-  gap: calc(var(--space) * 2);
+  flex-wrap: wrap;
+  gap: var(--space) calc(var(--space) * 2);
   align-items: center;
   justify-content: space-between;
   padding: var(--space) calc(var(--space) * 2);
@@ -437,7 +493,7 @@ body {
   cursor: pointer;
   background: var(--color-bg);
   border: 1px solid var(--color-border);
-  border-radius: 4px;
+  border-radius: var(--radius-s);
 }
 
 .conflict__action:hover:not(:disabled) {
@@ -451,7 +507,7 @@ body {
 
 /* Each choice says what it does, because both discard something. */
 .conflict__hint {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 400;
   color: var(--color-text-muted);
 }
@@ -461,7 +517,8 @@ body {
 .readonly {
   display: flex;
   flex: none;
-  gap: calc(var(--space) * 2);
+  flex-wrap: wrap;
+  gap: var(--space) calc(var(--space) * 2);
   align-items: center;
   justify-content: space-between;
   padding: var(--space) calc(var(--space) * 2);
@@ -485,7 +542,7 @@ body {
   cursor: pointer;
   background: var(--color-bg);
   border: 1px solid var(--color-border);
-  border-radius: 4px;
+  border-radius: var(--radius-s);
 }
 
 .readonly__action:hover:not(:disabled) {
@@ -495,6 +552,16 @@ body {
 .readonly__action:disabled {
   color: var(--color-text-muted);
   cursor: default;
+}
+
+/* A browser that cannot open folders. Said over the editor, where it is seen. */
+.unsupported {
+  flex: none;
+  margin: 0;
+  padding: var(--space) calc(var(--space) * 2);
+  font-size: 13px;
+  background: var(--color-warning-bg);
+  border-bottom: 1px solid var(--color-warning);
 }
 
 /* Dropping a file */
@@ -522,7 +589,7 @@ body {
   color: var(--color-text);
   background: var(--color-bg);
   border: 2px dashed var(--color-accent);
-  border-radius: 10px;
+  border-radius: var(--radius-m);
 }
 
 .drop__title {
@@ -539,23 +606,21 @@ body {
 
 /* Save status */
 
+/* A row of its own under the editor, so it never covers the text. */
 .status {
-  position: absolute;
-  right: 12px;
-  bottom: 8px;
   display: flex;
+  flex: none;
   gap: 6px;
   align-items: baseline;
-  max-width: calc(100% - 24px);
   margin: 0;
-  padding: 2px 8px;
-  font-size: 11px;
+  padding: 4px calc(var(--space) * 2);
+  font-size: 12px;
   color: var(--color-text-muted);
-  background: var(--color-bg);
-  border-radius: 4px;
+  border-top: 1px solid var(--color-border);
 }
 
 .status__path {
+  margin-right: auto;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -601,65 +666,17 @@ body {
 }
 /* File explorer */
 
-.shell__actions {
-  display: flex;
-  gap: 6px;
-}
-
 .shell__open {
-  display: flex;
-  flex: 1;
-  gap: 6px;
-  align-items: center;
-  justify-content: center;
-  min-width: 0;
-  padding: 6px 10px;
-  font: inherit;
-  font-size: 13px;
-  color: var(--color-text);
-  cursor: pointer;
-  background: var(--color-bg);
-  border: 1px solid var(--color-border);
-  border-radius: 4px;
-}
-
-.shell__open:hover:not(:disabled) {
-  border-color: var(--color-accent);
-}
-
-.shell__open:disabled {
-  color: var(--color-text-muted);
-  cursor: default;
-}
-
-.shell__close {
-  display: flex;
-  flex: none;
-  align-items: center;
-  padding: 0 8px;
-  color: #d92d20;
-  cursor: pointer;
-  background: var(--color-bg);
-  border: 1px solid var(--color-border);
-  border-radius: 4px;
-}
-
-.shell__close:hover:not(:disabled) {
-  border-color: #d92d20;
-}
-
-.shell__close:disabled {
-  opacity: 0.5;
-  cursor: default;
+  width: 100%;
 }
 
 .shell__notice {
   margin: var(--space) 0 0;
   font-size: 12px;
-  color: var(--color-text-muted);
+  color: var(--color-warning);
 }
 
-.explorer {
+.explorer--external {
   margin-top: calc(var(--space) * 2);
 }
 
@@ -678,9 +695,10 @@ body {
 .explorer__header {
   display: flex;
   gap: var(--space);
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
-  margin-bottom: var(--space);
+  min-height: 24px;
+  margin-bottom: 4px;
 }
 
 .explorer__folder {
@@ -689,34 +707,13 @@ body {
   font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
   color: var(--color-text-muted);
 }
 
 .explorer__actions {
   display: flex;
   flex: none;
-  gap: calc(var(--space) * 1.5);
-}
-
-.explorer__action {
-  display: inline-flex;
-  flex: none;
-  padding: 2px;
-  color: var(--color-text-muted);
-  cursor: pointer;
-  background: none;
-  border: 0;
-}
-
-.explorer__action:hover:not(:disabled) {
-  color: var(--color-accent);
-}
-
-.explorer__action:disabled {
-  opacity: 0.5;
-  cursor: default;
+  gap: 2px;
 }
 
 .explorer__tree,
@@ -731,6 +728,7 @@ body {
   gap: 4px;
   align-items: center;
   width: 100%;
+  min-height: 28px;
   padding: 2px 6px;
   font: inherit;
   font-size: 13px;
@@ -739,17 +737,22 @@ body {
   cursor: pointer;
   background: none;
   border: 0;
-  border-radius: 3px;
+  border-radius: var(--radius-s);
 }
 
 .node__row:hover {
+  background: var(--color-hover);
+}
+
+.node__row--active,
+.node__row--active:hover {
+  font-weight: 600;
   background: var(--color-selection);
 }
 
-.node__row--active {
-  font-weight: 600;
-  color: var(--color-accent);
-  background: var(--color-selection);
+/* Inside the row: the sidebar clips what sticks out of it. */
+.node__row:focus-visible {
+  outline-offset: -2px;
 }
 
 .node__chevron,
@@ -762,7 +765,7 @@ body {
 }
 
 .node__row--active .node__icon {
-  color: inherit;
+  color: var(--color-accent);
 }
 
 .node__chevron {
@@ -780,6 +783,29 @@ body {
   white-space: nowrap;
 }
 
+/* A hairline under the folder's chevron, so its contents read as its own. */
+.node__children {
+  background: linear-gradient(var(--color-border), var(--color-border)) var(--guide) 0 / 1px 100% no-repeat;
+}
+
+.name-field {
+  display: block;
+  width: 100%;
+  height: 28px;
+  padding: 2px 6px;
+  font: inherit;
+  font-size: 13px;
+  color: var(--color-text);
+  background: var(--color-bg);
+  border: 1px solid var(--color-accent);
+  border-radius: var(--radius-s);
+}
+
+.name-field:focus-visible {
+  outline-width: 1px;
+  outline-offset: 0;
+}
+
 /* File actions sit over the end of the row and show on hover or keyboard focus. */
 .node {
   position: relative;
@@ -787,13 +813,18 @@ body {
 
 .node__actions {
   position: absolute;
-  top: 0;
+  /* Inset by the width of the focus ring, which it would otherwise cover. */
+  top: 2px;
   right: 2px;
   display: none;
   gap: 2px;
   align-items: center;
-  height: 100%;
+  height: 24px;
   padding-left: 6px;
+  background: var(--color-hover);
+}
+
+.node__row--active ~ .node__actions {
   background: var(--color-selection);
 }
 
@@ -802,27 +833,21 @@ body {
   display: flex;
 }
 
-.node__action {
-  display: inline-flex;
-  padding: 2px;
-  color: var(--color-text-muted);
-  cursor: pointer;
-  background: none;
-  border: 0;
-  border-radius: 3px;
-}
-
-.node__action:hover:not(:disabled) {
-  color: var(--color-accent);
-}
-
 .node__action--danger:hover:not(:disabled) {
-  color: #d92d20;
+  color: var(--color-warning);
 }
 
-.node__action:disabled {
-  opacity: 0.5;
-  cursor: default;
+/* Nothing hovers on a touch screen, so the actions stay in view, beside the name. */
+@media (hover: none) {
+  .node__actions,
+  .node__row--active ~ .node__actions {
+    display: flex;
+    background: none;
+  }
+
+  .node__row:not([aria-expanded]) {
+    padding-right: 60px;
+  }
 }
 
 .node__empty {
@@ -866,8 +891,13 @@ body {
   .readonly,
   .drop,
   .status,
-  .welcome,
-  .tour {
+  .dialog,
+  .welcome__backdrop,
+  .tour__backdrop,
+  .tour__spot,
+  .tour__card,
+  .unsupported,
+  .shell__scrim {
     display: none;
   }
 

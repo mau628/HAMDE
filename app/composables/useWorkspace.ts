@@ -105,7 +105,7 @@ export function useWorkspace() {
 
     const onGesture = (event: Event) => {
       // The Open Folder button has its own picker; do not stack a prompt on it.
-      if (event.target instanceof Element && event.target.closest('.shell__open')) return
+      if (event.target instanceof Element && event.target.closest('[data-open-folder]')) return
       stop()
       if (root.value !== null) return
       void fileSystemService
@@ -275,20 +275,15 @@ export function useWorkspace() {
   /**
    * Renames a file in place, keeping it open if it was the open document.
    *
-   * Appends `.md` when the new name has no Markdown extension. `confirm` is asked
-   * with that final name, and nothing happens unless it agrees. The open document
-   * is saved first; if that fails the file keeps its name.
+   * Appends `.md` when the new name has no Markdown extension. The open
+   * document is saved first; if that fails the file keeps its name.
    */
-  async function renameFile(
-    file: FileNode,
-    rawName: string,
-    confirm: (fileName: string) => boolean,
-  ): Promise<void> {
+  async function renameFile(file: FileNode, rawName: string): Promise<void> {
     if (root.value === null) return
 
     error.value = null
     const fileName = toMarkdownFileName(rawName)
-    if (fileName === null || fileName === file.name || !confirm(fileName)) return
+    if (fileName === null || fileName === file.name) return
 
     const active = openDocuments.activeDocument.value
     const wasOpen = active !== null && isSameFile(active.file, file)

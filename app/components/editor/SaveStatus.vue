@@ -44,7 +44,6 @@ const canRetry = computed(() => saveState.value.status === 'error')
     <span class="status__path">
       {{ activeDocument.file.path }}<template v-if="activeDocument.file.externalId !== undefined"> (dropped file)</template>
     </span>
-    <span class="status__separator" aria-hidden="true">&middot;</span>
     <template v-if="modified">
       <time class="status__modified" :datetime="modified.iso" :title="modified.full">Modified {{ modified.short }}</time>
       <span class="status__separator status__separator--modified" aria-hidden="true">&middot;</span>

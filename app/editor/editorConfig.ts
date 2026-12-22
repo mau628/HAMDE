@@ -64,6 +64,8 @@ export function createEditorExtensions(options: EditorOptions): Extension[] {
     drawSelection(),
     // Renders control characters visibly instead of letting them corrupt the view.
     highlightSpecialChars(),
+    // Screen readers announce the text box by this name.
+    EditorView.contentAttributes.of({ 'aria-label': 'Markdown editor' }),
     // Prose wraps; a Markdown document has no horizontal scroll.
     EditorView.lineWrapping,
 

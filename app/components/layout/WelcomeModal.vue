@@ -8,7 +8,7 @@ const { coffeeUrl, welcomeMinVisits } = useRuntimeConfig().public
 
 const open = ref(false)
 const dontShowAgain = ref(false)
-const acceptButton = ref<HTMLButtonElement | null>(null)
+const dialog = ref<HTMLDialogElement | null>(null)
 
 function readPreference(): boolean {
   try {
@@ -49,7 +49,7 @@ onMounted(async () => {
   if (countVisit(minVisits) < minVisits) return
   open.value = true
   await nextTick()
-  acceptButton.value?.focus()
+  dialog.value?.showModal()
 })
 
 // While the "always reachable from the sidebar" hint is visible, the sidebar
@@ -59,21 +59,18 @@ watch(dontShowAgain, (checked) => {
   emit('update:highlight', checked)
 })
 
-function close() {
+function onClose() {
   open.value = false
   emit('update:highlight', false)
 }
 </script>
 
 <template>
-  <div v-if="open" class="welcome" @keydown.esc="close">
-    <div
-      class="welcome__dialog"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="welcome-title"
-    >
-      <h2 id="welcome-title" class="welcome__title">HAMDE</h2>
+  <template v-if="open">
+    <div class="welcome__backdrop" />
+    <!-- A native modal dialog: the browser keeps the focus in it, and gives it back. -->
+    <dialog ref="dialog" class="dialog welcome" aria-labelledby="welcome-title" @close="onClose">
+      <h2 id="welcome-title" class="dialog__title">HAMDE</h2>
       <p><em>Here's Another Markdown Editor.</em></p>
 
       <p>
@@ -92,9 +89,9 @@ function close() {
         You can always contribute from the icons at the bottom of the sidebar.
       </p>
 
-      <div class="welcome__actions">
-        <button ref="acceptButton" class="welcome__accept" @click="close">Accept</button>
+      <div class="dialog__actions">
+        <button class="button button--primary" type="button" autofocus @click="dialog?.close()">Accept</button>
       </div>
-    </div>
-  </div>
+    </dialog>
+  </template>
 </template>

@@ -142,7 +142,7 @@ test('explains itself on a browser without the File System Access API', async ({
   await page.goto('/')
 
   await expect(page.getByRole('button', { name: 'Open Folder' })).toBeDisabled()
-  await expect(page.locator('.shell__notice')).toContainText('Chromium-based')
+  await expect(page.getByRole('status')).toContainText('Chromium-based')
 })
 
 test('opening a folder issues no network request', async ({ page }) => {
@@ -166,33 +166,35 @@ async function fileAction(page: Page, file: string, action: 'Rename' | 'Delete')
   return row.getByRole('button', { name: action, exact: true })
 }
 
-/** Answers the next dialogs in order: a string fills a prompt, a boolean confirms or not. */
-function answerDialogs(page: Page, answers: (string | boolean)[]): string[] {
-  const messages: string[] = []
-  page.on('dialog', (dialog) => {
-    messages.push(dialog.message())
-    const answer = answers.shift()
-    if (answer === false || answer === undefined) void dialog.dismiss()
-    else void dialog.accept(typeof answer === 'string' ? answer : undefined)
-  })
-  return messages
+/** Types a name into the open name field, replacing the one it starts with. */
+async function nameFile(page: Page, label: string, name: string) {
+  const field = page.getByRole('textbox', { name: label })
+  await expect(field).toBeFocused()
+  await field.fill(name)
+  return field
 }
 
 test('deletes a file only after the user confirms', async ({ page }) => {
   await installFakePicker(page, FOLDER)
   await openFolder(page)
-  const messages = answerDialogs(page, [false, true])
+  const dialog = page.getByRole('dialog', { name: 'Delete README.md?' })
 
   await (await fileAction(page, 'README.md', 'Delete')).click()
-  await expect.poll(() => messages.length).toBe(1)
+  await expect(dialog).toContainText('cannot be undone')
+  // A stray Enter must not delete anything.
+  await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(dialog).toBeHidden()
   await expect(page.getByRole('button', { name: 'README.md' })).toBeVisible()
 
   await (await fileAction(page, 'README.md', 'Delete')).click()
+  await page.keyboard.press('Escape')
+  await expect(dialog).toBeHidden()
+  await expect(page.getByRole('button', { name: 'README.md' })).toBeVisible()
+
+  await (await fileAction(page, 'README.md', 'Delete')).click()
+  await dialog.getByRole('button', { name: 'Delete' }).click()
   await expect(page.getByRole('button', { name: 'README.md' })).toBeHidden()
-  expect(messages).toEqual([
-    'Delete "README.md"? This cannot be undone.',
-    'Delete "README.md"? This cannot be undone.',
-  ])
 })
 
 test('deleting the open file closes it', async ({ page }) => {
@@ -200,28 +202,36 @@ test('deleting the open file closes it', async ({ page }) => {
   await openFolder(page)
   await page.getByRole('button', { name: 'README.md' }).click()
   await expect(page.locator('.cm-content')).toContainText('Root note.')
-  answerDialogs(page, [true])
 
   await (await fileAction(page, 'README.md', 'Delete')).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Delete' }).click()
 
   await expect(page.getByRole('button', { name: 'README.md' })).toBeHidden()
   await expect(page.locator('.cm-content')).not.toContainText('Root note.')
 })
 
-test('renames a file only after the user confirms the new name', async ({ page }) => {
+test('renames a file in place on Enter, and not on Escape or on leaving the field', async ({ page }) => {
   await installFakePicker(page, FOLDER)
   await openFolder(page)
   await page.getByRole('button', { name: 'Projects' }).click()
-  const messages = answerDialogs(page, ['endpoints', false, 'endpoints', true])
+  const original = page.getByRole('button', { name: 'api.md' })
 
   await (await fileAction(page, 'api.md', 'Rename')).click()
-  await expect.poll(() => messages.length).toBe(2)
-  await expect(page.getByRole('button', { name: 'api.md' })).toBeVisible()
+  await nameFile(page, 'New name for api.md', 'endpoints')
+  await page.keyboard.press('Escape')
+  await expect(original).toBeVisible()
+  await expect(original).toBeFocused()
 
   await (await fileAction(page, 'api.md', 'Rename')).click()
+  await nameFile(page, 'New name for api.md', 'endpoints')
+  await page.locator('.cm-content').click()
+  await expect(original).toBeVisible()
+
+  await (await fileAction(page, 'api.md', 'Rename')).click()
+  await nameFile(page, 'New name for api.md', 'endpoints')
+  await page.keyboard.press('Enter')
   await expect(page.getByRole('button', { name: 'endpoints.md' })).toBeVisible()
-  await expect(page.getByRole('button', { name: 'api.md' })).toBeHidden()
-  expect(messages[1]).toBe('Rename "api.md" to "endpoints.md"?')
+  await expect(original).toBeHidden()
 
   await page.getByRole('button', { name: 'endpoints.md' }).click()
   await expect(page.locator('.cm-content')).toContainText('Endpoints live here.')
@@ -231,23 +241,42 @@ test('renaming the open file keeps it open under its new name', async ({ page })
   await installFakePicker(page, FOLDER)
   await openFolder(page)
   await page.getByRole('button', { name: 'README.md' }).click()
-  answerDialogs(page, ['Intro.md', true])
 
   await (await fileAction(page, 'README.md', 'Rename')).click()
+  await nameFile(page, 'New name for README.md', 'Intro.md')
+  await page.keyboard.press('Enter')
 
   await expect(page.getByRole('button', { name: 'Intro.md' })).toHaveAttribute('aria-current', 'true')
   await expect(page.locator('.status__path')).toContainText('Intro.md')
   await expect(page.locator('.cm-content')).toContainText('Root note.')
 })
 
-test('refuses to rename onto an existing file', async ({ page }) => {
+test('refuses to rename onto an existing file, and lets the name be corrected', async ({ page }) => {
   await installFakePicker(page, FOLDER)
   await openFolder(page)
   await page.getByRole('button', { name: 'Projects' }).click()
-  answerDialogs(page, ['todo.md', true])
 
   await (await fileAction(page, 'api.md', 'Rename')).click()
+  const field = await nameFile(page, 'New name for api.md', 'todo.md')
+  await page.keyboard.press('Enter')
 
-  await expect(page.locator('.shell__notice')).toContainText('already exists')
-  await expect(page.getByRole('button', { name: 'api.md' })).toBeVisible()
+  await expect(page.getByRole('alert')).toContainText('already exists')
+  await expect(field).toHaveValue('todo.md')
+
+  await field.fill('other.md')
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('button', { name: 'other.md' })).toBeVisible()
+  await expect(page.getByRole('alert')).toBeHidden()
+})
+
+test('creates a file from a name typed in the tree, and opens it', async ({ page }) => {
+  await installFakePicker(page, FOLDER)
+  await openFolder(page)
+
+  await page.getByRole('button', { name: 'New file' }).click()
+  await nameFile(page, 'New file name', 'ideas')
+  await page.keyboard.press('Enter')
+
+  await expect(page.getByRole('button', { name: 'ideas.md' })).toHaveAttribute('aria-current', 'true')
+  await expect(page.getByRole('textbox', { name: 'New file name' })).toBeHidden()
 })

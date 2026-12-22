@@ -73,7 +73,7 @@
   font-family: var(--font-mono);
   font-size: 0.9em;
   background: var(--color-code-bg);
-  border-radius: 3px;
+  border-radius: var(--radius-s);
 }
 
 .cm-editor .cm-md-link {
@@ -121,7 +121,7 @@
 .cm-editor .cm-md-image__img {
   max-width: 100%;
   max-height: 60vh;
-  border-radius: 3px;
+  border-radius: var(--radius-s);
 }
 
 .cm-editor .cm-md-image__missing {
@@ -161,7 +161,7 @@
   padding: 8px 12px;
   background: var(--color-warning-bg);
   border-left: 3px solid var(--color-warning);
-  border-radius: 3px;
+  border-radius: var(--radius-s);
 }
 
 .cm-editor .cm-md-diagram__message {
@@ -215,11 +215,11 @@
 /* The fence lines. Their text is hidden unless the cursor is in the block, which
    leaves them as the block's top and bottom margin. */
 .cm-editor .cm-md-code-first {
-  border-radius: 6px 6px 0 0;
+  border-radius: var(--radius-m) var(--radius-m) 0 0;
 }
 
 .cm-editor .cm-md-code-last {
-  border-radius: 0 0 6px 6px;
+  border-radius: 0 0 var(--radius-m) var(--radius-m);
 }
 
 /*
@@ -344,7 +344,7 @@
   background: var(--color-bg-panel);
   border: 1px solid var(--color-border);
   border-bottom-width: 2px;
-  border-radius: 4px;
+  border-radius: var(--radius-s);
 }
 
 .cm-editor .cm-md-html-mark,
@@ -445,7 +445,7 @@
 .cm-editor .cm-md-html code {
   padding: 1px 4px;
   background: var(--color-code-bg);
-  border-radius: 3px;
+  border-radius: var(--radius-s);
 }
 
 .cm-editor .cm-md-html pre {
@@ -453,7 +453,7 @@
   overflow-x: auto;
   white-space: pre;
   background: var(--color-code-bg);
-  border-radius: 6px;
+  border-radius: var(--radius-m);
 }
 
 .cm-editor .cm-md-html pre code {

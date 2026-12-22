@@ -163,7 +163,7 @@ watch(
     <div class="editor__tools">
       <button
         type="button"
-        class="editor__tool"
+        class="icon-button"
         :title="`Print (${MOD_KEY_LABEL}+P)`"
         aria-label="Print"
         @click="printNow"
@@ -186,7 +186,7 @@ watch(
       </button>
       <button
         type="button"
-        class="editor__tool"
+        class="icon-button"
         :title="`${wide ? 'Narrow editor' : 'Wide editor'} (${MOD_KEY_LABEL}+,)`"
         :aria-label="wide ? 'Narrow editor' : 'Wide editor'"
         :aria-pressed="wide"
@@ -240,20 +240,6 @@ watch(
   display: flex;
   gap: 4px;
   background: var(--color-bg);
-}
-
-.editor__tool {
-  display: flex;
-  padding: 4px;
-  color: var(--color-text-muted);
-  background: none;
-  border: 0;
-  cursor: pointer;
-}
-
-.editor__tool:hover,
-.editor__tool:focus-visible {
-  color: var(--color-accent);
 }
 
 /* The page margins follow the width; the two pages are defined in main.css. */

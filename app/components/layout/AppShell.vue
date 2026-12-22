@@ -2,7 +2,7 @@
 import { welcomeDocument } from '~/editor/welcomeDocument'
 
 const { theme, toggle: toggleTheme } = useTheme()
-const { root, error, busy, isSupported, openFolder, restoreLastFolder, closeFolder, openDroppedFiles } =
+const { root, error, busy, isSupported, openFolder, restoreLastFolder, openDroppedFiles } =
   useWorkspace()
 const { activeDocument, edit } = useDocument()
 
@@ -12,6 +12,11 @@ const { repoUrl, coffeeUrl } = config.public
 
 const tour = ref<{ start: () => void } | null>(null)
 
+// The tab says which file it holds; with none open, the app's own title stands.
+useHead({
+  title: computed(() => (activeDocument.value ? `${activeDocument.value.file.name} — HAMDE` : undefined)),
+})
+
 /** Set by the welcome modal while it points at the sidebar links. */
 const highlightLinks = ref(false)
 
@@ -19,8 +24,39 @@ const COLLAPSED_KEY = 'hamde.sidebarCollapsed'
 
 const sidebarCollapsed = ref(false)
 
+/**
+ * On a narrow screen the sidebar would leave no room to write, so it starts as the
+ * rail and opens over the editor. That is not remembered, nor does it touch the
+ * choice made on a wide screen.
+ */
+const narrow = ref(false)
+const drawerOpen = ref(false)
+const narrowQuery = window.matchMedia('(max-width: 720px)')
+
+function onNarrowChange(): void {
+  narrow.value = narrowQuery.matches
+  drawerOpen.value = false
+}
+
+onMounted(() => {
+  onNarrowChange()
+  narrowQuery.addEventListener('change', onNarrowChange)
+})
+onBeforeUnmount(() => narrowQuery.removeEventListener('change', onNarrowChange))
+
 /** The links live in the expanded sidebar, so it stays open while they are pointed at. */
-const collapsed = computed(() => sidebarCollapsed.value && !highlightLinks.value)
+const collapsed = computed(
+  () => (narrow.value ? !drawerOpen.value : sidebarCollapsed.value) && !highlightLinks.value,
+)
+const drawer = computed(() => narrow.value && !collapsed.value)
+
+// Opening a file is what the drawer was opened for. An error is shown in it, so it stays.
+watch(
+  () => activeDocument.value?.file,
+  (file) => {
+    if (file && error.value === null) drawerOpen.value = false
+  },
+)
 
 // A convenience only: storage can be blocked or empty, and expanded is a fine default.
 onMounted(() => {
@@ -61,9 +97,24 @@ function onExplorerEnter(event: PointerEvent): void {
   }, PEEK_OPEN_DELAY)
 }
 
+const explorer = ref<HTMLElement | null>(null)
+
+/** A file is being named in the panel: closing it would throw the name away. */
+function isNaming(): boolean {
+  return document.activeElement instanceof HTMLInputElement && explorer.value?.contains(document.activeElement) === true
+}
+
+/** The naming is over; if the pointer left meanwhile, the panel follows it now. */
+function onExplorerFocusOut(): void {
+  setTimeout(() => {
+    if (explorer.value?.matches(':hover') === false) onExplorerLeave()
+  })
+}
+
 function onExplorerLeave(): void {
   peekSuppressed = false
   clearPeekTimer()
+  if (isNaming()) return
   if (peek.value !== 'open') return
   peek.value = 'closing'
   peekTimer = setTimeout(() => {
@@ -76,6 +127,11 @@ onBeforeUnmount(clearPeekTimer)
 function toggleSidebar(): void {
   clearPeekTimer()
   peek.value = 'off'
+  if (narrow.value) {
+    drawerOpen.value = !drawerOpen.value
+    peekSuppressed = !drawerOpen.value
+    return
+  }
   sidebarCollapsed.value = !sidebarCollapsed.value
   peekSuppressed = sidebarCollapsed.value
   try {
@@ -173,23 +229,27 @@ function onChange(text: string) {
     class="shell"
     :class="{
       'shell--collapsed': collapsed,
+      'shell--drawer': drawer,
       'shell--peek': collapsed && peek !== 'off',
       'shell--peek-closing': collapsed && peek === 'closing',
     }"
   >
     <aside
+      ref="explorer"
       class="shell__explorer"
       aria-label="Files"
       @pointerenter="onExplorerEnter"
       @pointerleave="onExplorerLeave"
+      @focusout="onExplorerFocusOut"
+      @keydown.esc="drawerOpen = false"
     >
       <h1 class="shell__title" title="Here's Another Markdown Editor">
-        <img class="shell__logo" :src="logoSrc" alt="" width="96" height="96" />
+        <img class="shell__logo" :src="logoSrc" alt="" width="28" height="28" />
         <span class="shell__name">HAMDE</span>
       </h1>
 
       <button
-        class="shell__toggle"
+        class="icon-button shell__toggle"
         type="button"
         :aria-label="collapsed ? 'Expand sidebar' : 'Collapse sidebar'"
         :title="collapsed ? 'Expand sidebar' : 'Collapse sidebar'"
@@ -203,43 +263,30 @@ function onChange(text: string) {
         </svg>
       </button>
 
-      <div class="shell__actions">
-        <button class="shell__open" :disabled="busy || !isSupported" @click="openFolder()">
-          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z" />
-          </svg>
-          {{ root ? 'Open another folder' : 'Open Folder' }}
-        </button>
+      <button
+        v-if="!root"
+        class="button button--primary shell__open"
+        type="button"
+        data-open-folder
+        :disabled="busy || !isSupported"
+        @click="openFolder()"
+      >
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z" />
+        </svg>
+        Open Folder
+      </button>
 
-        <button
-          v-if="root"
-          class="shell__close"
-          type="button"
-          :disabled="busy"
-          aria-label="Close folder"
-          title="Close folder"
-          @click="closeFolder()"
-        >
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M18 6 6 18M6 6l12 12" />
-          </svg>
-        </button>
-      </div>
-
-      <p v-if="!isSupported" class="shell__notice">
-        This editor needs the File System Access API, available in Chromium-based
-        browsers.
-      </p>
-
-      <p v-else-if="error?.kind === 'permission-denied'" class="shell__notice">
+      <!-- Errors, announced as they appear. -->
+      <p v-if="error?.kind === 'permission-denied'" class="shell__notice" role="alert">
         Permission to read that folder was denied.
       </p>
 
-      <p v-else-if="error?.kind === 'read-failed'" class="shell__notice">
-        Could not read {{ error.path || 'the folder' }}: {{ error.message }}
+      <p v-else-if="error?.kind === 'read-failed'" class="shell__notice" role="alert">
+        Could not use {{ error.path || 'the folder' }}: {{ error.message }}
       </p>
 
-      <p v-else-if="error?.kind === 'not-markdown'" class="shell__notice">
+      <p v-else-if="error?.kind === 'not-markdown'" class="shell__notice" role="alert">
         Only Markdown files can be opened. Skipped {{ error.names.join(', ') }}.
       </p>
 
@@ -255,7 +302,7 @@ function onChange(text: string) {
         aria-label="Project links"
       >
         <a
-          class="shell__link"
+          class="icon-button shell__link"
           :href="repoUrl"
           target="_blank"
           rel="noopener noreferrer"
@@ -267,7 +314,7 @@ function onChange(text: string) {
           </svg>
         </a>
         <a
-          class="shell__link"
+          class="icon-button shell__link"
           :href="coffeeUrl"
           target="_blank"
           rel="noopener noreferrer"
@@ -281,7 +328,7 @@ function onChange(text: string) {
           </svg>
         </a>
         <button
-          class="shell__link shell__help"
+          class="icon-button shell__link shell__help"
           type="button"
           aria-label="Show the tour"
           title="Show the tour"
@@ -294,7 +341,7 @@ function onChange(text: string) {
           </svg>
         </button>
         <button
-          class="shell__link shell__theme"
+          class="icon-button shell__link shell__theme"
           type="button"
           :aria-label="theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'"
           :title="theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'"
@@ -311,7 +358,13 @@ function onChange(text: string) {
       </nav>
     </aside>
 
-    <main class="shell__editor">
+    <div v-if="drawer" class="shell__scrim" @click="drawerOpen = false" />
+
+    <main class="shell__editor" :inert="drawer">
+      <p v-if="!isSupported" class="unsupported" role="status">
+        <strong>This browser can't open folders.</strong>
+        To edit your own files, use Chrome, Edge, Brave or another Chromium-based browser.
+      </p>
       <ConflictBar />
       <ReadOnlyBar />
       <MarkdownEditor :doc="documentText" :read-only="activeDocument?.readOnly" @change="onChange" />

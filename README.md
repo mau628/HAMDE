@@ -76,8 +76,8 @@ Node.js 24.11 or newer for development.
   version.
 - **Picks up where you left off.** The last folder and its first file reopen on the
   next visit. Chrome usually drops folder permission on reload, so the first click or
-  key press in the page asks for it back, once. "Close folder" (the × next to Open
-  Folder) forgets it.
+  key press in the page asks for it back, once. "Close folder" (the × next to the
+  folder's name) forgets it.
 - **Drop a Markdown file to open it.** Drag a `.md` file from anywhere onto the
   page. A file from outside the open folder is listed under its own heading, apart
   from the tree, and works with no folder open at all. It opens read-only, because
