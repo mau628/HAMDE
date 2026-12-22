@@ -1,7 +1,7 @@
 import { createAutoSave, type AutoSaveController, type SaveState } from '~/services/autoSave'
 import { fileSystemService } from '~/services/fileSystemService'
 import { detectLineEnding, fromLf, toLf } from '~/services/lineEndings'
-import type { FileNode, OpenDocument } from '~/types/fileSystem'
+import { isSameFile, type FileNode, type OpenDocument } from '~/types/fileSystem'
 
 /**
  * The open document and its save state.
@@ -25,12 +25,18 @@ export function useDocument() {
         // The editor works in LF; the file gets back the endings it came with.
         // Reading the ending here rather than capturing it at attach time is safe:
         // a document is always closed before another one is opened.
-        write: (file, text, expected) =>
-          fileSystemService.writeFile(
+        write: async (file, text, expected) => {
+          const result = await fileSystemService.writeFile(
             file,
             fromLf(text, open.value?.lineEnding ?? '\n'),
             expected,
-          ),
+          )
+          // The status line shows the modification date, which this write changed.
+          if (result.ok && open.value !== null && isSameFile(open.value.file, file)) {
+            open.value.stamp = result.stamp
+          }
+          return result
+        },
         ensurePermission: (file) => fileSystemService.ensureWritePermission(file),
         onState: (next) => {
           state.value = next

@@ -45,7 +45,7 @@ export interface DirectoryNode {
 
 export type FileTreeNode = FileNode | DirectoryNode
 
-/** An open document, with the stamp it had when it was read. */
+/** An open document, with the stamp it had when it was last read or written. */
 export interface OpenDocument {
   file: FileNode
   /** Always with LF endings: the editor works in that form. */

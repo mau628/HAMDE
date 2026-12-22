@@ -561,8 +561,24 @@ body {
   white-space: nowrap;
 }
 
-.status__state {
+.status__state,
+.status__modified {
   flex: none;
+}
+
+/* The date is the first thing to give way: the path and the save state matter more. */
+.status--error .status__modified,
+.status--error .status__separator--modified,
+.status--conflict .status__modified,
+.status--conflict .status__separator--modified {
+  display: none;
+}
+
+@media (max-width: 720px) {
+  .status__modified,
+  .status__separator--modified {
+    display: none;
+  }
 }
 
 /* A failed or blocked save is the one state that must not be quiet. */

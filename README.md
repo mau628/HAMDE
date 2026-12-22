@@ -88,6 +88,8 @@ Node.js 24.11 or newer for development.
 - **A four-step tour on the first visit**, pointing at the folder button, the
   editor, dropping files and the editor's tools. Skip it, or press Escape, and it
   does not come back on its own; the ? at the bottom of the sidebar replays it.
+- **The file's modification date**, next to the save status. Browsers do not expose a
+  creation date, so none is shown.
 - **Light and dark themes**, following the system until you choose one.
 - **Narrow or wide editor**, toggled with the button in the editor or Ctrl/Cmd+,.
 - **Printing**, with the button in the editor or Ctrl/Cmd+P: the whole document,

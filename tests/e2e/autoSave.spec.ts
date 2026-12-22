@@ -47,6 +47,18 @@ test('writes an edit to disk after the debounce', async ({ page }) => {
   expect(files['note.md']).toContain('# Note')
 })
 
+test('shows when the file was modified, and updates it after a save', async ({ page }) => {
+  await openNote(page)
+  const modified = page.locator('.status__modified')
+  await expect(modified).toContainText('Modified')
+  const before = await modified.getAttribute('datetime')
+
+  await page.keyboard.type('x')
+
+  await expect(modified).not.toHaveAttribute('datetime', before!)
+  await expect(page.locator('.status__state')).toHaveText('Saved')
+})
+
 test('shows unsaved, then saving, then saved', async ({ page }) => {
   await openNote(page)
   await expect(page.locator('.status__state')).toHaveText('Saved')
